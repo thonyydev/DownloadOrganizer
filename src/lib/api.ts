@@ -3,7 +3,7 @@ import { locale, t, type Language } from "./i18n";
 
 export interface Category { id: string; name: string; extensions: string[] }
 export interface Rule { pattern: string; folder: string; keep: boolean }
-export interface Preferences { source: string; destination: string; automatic: boolean; enabled_categories: string[]; theme: "dark" | "light"; language: "system" | Language; notifications: boolean; updates: boolean; autostart: boolean; context_menu: boolean; rules: Rule[]; extra_sources: string[] }
+export interface Preferences { source: string; destination: string; automatic: boolean; enabled_categories: string[]; theme: "dark" | "light"; language: "system" | Language; notifications: boolean; updates: boolean; autostart: boolean; context_menu: boolean; rules: Rule[]; extra_sources: string[]; seasonal: boolean }
 export interface FileEntry { name: string; path: string; extension: string; category: string; size: number; modified: number; destination: string; status: "ready" | "ignored" | "conflict"; reason: string | null; rename_to?: string | null }
 // Totals for the share card: counts and sizes only, never file names or paths.
 // The Statistics page's data for a period: counts and sizes, plus the names of the largest files.

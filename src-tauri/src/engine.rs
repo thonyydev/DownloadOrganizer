@@ -148,6 +148,9 @@ pub struct Preferences {
     // More folders organized into the same destination as `source`.
     #[serde(default)]
     pub extra_sources: Vec<String>,
+    // Snow and a hat in the sidebar from December 1 to January 6. Only the frontend reads it.
+    #[serde(default = "enabled_by_default")]
+    pub seasonal: bool,
 }
 
 pub fn sources(prefs: &Preferences) -> impl Iterator<Item = &str> {

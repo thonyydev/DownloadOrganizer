@@ -6,7 +6,7 @@ import { summarizeOperation } from "./lib/api";
 import App from "./App";
 import brandPrimary from "@/assets/branding/symbol-primary.svg";
 import brandWhite from "@/assets/branding/symbol-white.svg";
-import { sounds } from "@/lib/sounds";
+import { holidaySounds, sounds } from "@/lib/sounds";
 import { audioStorageKey } from "@/components/audio/audio-provider";
 import type { ReactNode } from "react";
 
@@ -40,7 +40,7 @@ vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: mocks.choose }));
 
 let snapshot: Omit<Snapshot, "history" | "history_cursor"> & { history: Operation[] };
-const initial: Preferences = { source: "/isolated/source", destination: "/isolated/destination", language: "system", theme: "dark", automatic: false, enabled_categories: ["documents"], notifications: true, updates: true, autostart: false, context_menu: true, extra_sources: [], rules: [] };
+const initial: Preferences = { source: "/isolated/source", destination: "/isolated/destination", language: "system", theme: "dark", automatic: false, enabled_categories: ["documents"], notifications: true, updates: true, autostart: false, context_menu: true, extra_sources: [], rules: [], seasonal: true };
 const operation: Operation = { id: 42, created: 1_700_000_000, kind: "manual", movements: [{ id: 1, source: "/isolated/source/a.txt", destination: "/isolated/destination/Documentos/a.txt", status: "moved", error: null, size: 1 }] };
 function snapshotPayload(): Snapshot { return { ...snapshot, history: snapshot.history.slice(0, 100).map(summarizeOperation), history_cursor: snapshot.history.length > 100 ? snapshot.history[99].id : null }; }
 
@@ -384,6 +384,15 @@ describe("feedback sonoro de ações reais", () => {
     }
     expect(mocks.sound.mock.calls.every(([sound]) => sound === sounds.organize)).toBe(true);
   });
+  it("com a decoração de fim de ano, salvar toca a versão natalina do som", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 11, 10, 12));
+    try {
+      await start(); navigate("Configurações");
+      fireEvent.click(setting("switch", "Organizar novos arquivos"));
+      fireEvent.click(screen.getByRole("button", { name: "Salvar preferências" }));
+      await waitFor(() => expect(mocks.sound).toHaveBeenCalledExactlyOnceWith(holidaySounds.saved));
+    } finally { vi.useRealTimers(); }
+  });
   it("mute não interrompe o salvamento principal", async () => {
     localStorage.setItem(audioStorageKey, JSON.stringify({ enabled: false, volume: 0.25 }));
     await start(); navigate("Configurações");
@@ -463,6 +472,17 @@ describe("rascunho de áudio no fluxo global", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar organização" }));
     await waitFor(() => expect(mocks.organize).toHaveBeenCalledOnce());
     expect(mocks.organize.mock.calls[0].slice(1)).toEqual([[], true]);
+  });
+  it("avisa uma vez por temporada que a decoração pode ser desligada, e desliga ali mesmo", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 11, 10, 12));
+    localStorage.removeItem("download-organizer-holiday-notice");
+    try {
+      await start();
+      fireEvent.click(screen.getByRole("button", { name: "Desligar decoração" }));
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ ...initial, seasonal: false }, initial));
+      expect(screen.queryByText("A decoração de fim de ano está ativa")).toBeNull();
+      expect(localStorage.getItem("download-organizer-holiday-notice")).toBe("2026");
+    } finally { vi.useRealTimers(); }
   });
   it("salva as opções de notificações, atualizações, iniciar com o Windows e menu do Explorador", async () => {
     await start(); navigate("Configurações");

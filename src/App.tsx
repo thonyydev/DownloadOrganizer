@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Tooltip } from "radix-ui";
-import { ArrowDownToLine, ArrowRight, BarChart3, FolderDown, FolderOpen, History, LayoutDashboard, Loader2, PencilLine, RefreshCw, Settings2, Share2 } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, BarChart3, FolderDown, FolderOpen, History, LayoutDashboard, Loader2, PencilLine, RefreshCw, Settings2, Share2, Snowflake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Overview } from "@/components/overview";
@@ -21,7 +21,7 @@ import { NavigationIndicator, PageTransition, useContentMotion, usePagePosition 
 import { useMotionAllowed } from "@/components/motion/feedback";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import { SuccessNotice } from "@/components/success-notice";
-import { errorMessage, isRunning, previewIssue, reconcileDraft, samePreferences, type Action, type PreferencesDraft } from "@/lib/experience";
+import { errorMessage, holidaySeason, isRunning, previewIssue, reconcileDraft, samePreferences, type Action, type PreferencesDraft } from "@/lib/experience";
 import { api, basename, displayPath, native, summarizeOperation, type FileEntry, type Operation, type OperationSummary, type Preview, type Progress, type Snapshot } from "@/lib/api";
 import { useHistoryPages } from "@/lib/use-history";
 import { createProgressPresenter } from "@/lib/progress";
@@ -50,6 +50,9 @@ function OrganizerApp() {
   const [draft, setDraft] = useState<PreferencesDraft | null>(null);
   const [loading, setLoading] = useState(native);
   const [busy, setBusy] = useState(false);
+  // Tells once per holiday season that the decorations can be turned off. The season of January belongs to the year before.
+  const season = String(new Date().getFullYear() - (new Date().getMonth() === 0 ? 1 : 0));
+  const [holidayNotice, setHolidayNotice] = useState(() => localStorage.getItem("download-organizer-holiday-notice") !== season);
   const [error, setError] = useState("");
   // A flag, not the text: a save can change the language, so the notice is translated when shown.
   const [saved, setSaved] = useState(false);
@@ -312,6 +315,17 @@ function OrganizerApp() {
     else setTrashed(count);
     return true;
   }
+  function dismissHolidayNotice() { localStorage.setItem("download-organizer-holiday-notice", season); setHolidayNotice(false); }
+  async function hideDecorations() {
+    if (!data) return;
+    const base = data.preferences;
+    dismissHolidayNotice();
+    await run(async () => {
+      const saved = await api.save({ ...base, seasonal: false }, base);
+      setData(current => current ? { ...current, preferences: saved } : current);
+      setDraft({ base: saved, value: saved });
+    });
+  }
   function discardDraft() {
     audio.discard();
     if (action?.kind === "save") { setError(""); setAction(null); }
@@ -373,12 +387,16 @@ function OrganizerApp() {
     return counts;
   }, [files]);
   const current = pages.find(p => p.id === page)!;
+  const decorated = !!data?.preferences.seasonal && holidaySeason();
+  const { setFestive } = audio;
+  useEffect(() => setFestive(decorated), [setFestive, decorated]);
   function showCategory(id: string) { setSearch(""); setFilter(id); setPage("files"); }
   function showOperation(op: OperationSummary) { upsertHistory(op); setPage("history"); setExpanded(op.id); }
 
   return <Tooltip.Provider delayDuration={500} skipDelayDuration={300}><div className="app-shell" ref={themeRef}>
     <aside className="sidebar">
-      <button type="button" className="brand" aria-label={`Download Organizer, ${t("About")}`} onClick={() => openSettings("about")}><span className="brand-icon"><img src={data?.preferences.theme === "light" ? brandPrimary : brandWhite} width={32} height={32} alt="" aria-hidden="true" /></span><span>Download Organizer</span></button>
+      {decorated && <div className="sidebar-snow" aria-hidden="true" />}
+      <button type="button" className="brand" aria-label={`Download Organizer, ${t("About")}`} onClick={() => openSettings("about")}><span className="brand-icon"><img src={data?.preferences.theme === "light" ? brandPrimary : brandWhite} width={32} height={32} alt="" aria-hidden="true" />{decorated && <svg className="brand-hat" viewBox="0 0 32 24" aria-hidden="true"><path d="M5 18C6 9 11 3 17 3c5 0 8 3 9 7l-4 8z" fill="#d6453d" /><g fill="#f4f1ec" stroke="rgba(0,0,0,.22)" strokeWidth=".8"><circle cx="26.5" cy="11" r="3" /><rect x="2" y="16" width="24" height="6.5" rx="3.25" /></g></svg>}</span><span>Download Organizer</span></button>
       <nav aria-label={t("Main navigation")}><NavigationIndicator page={page} />{pages.map((item, index) => <button key={item.id} className={"nav-item " + (page === item.id ? "active" : "")} aria-keyshortcuts={`Control+${index + 1}`} aria-label={item.name()} aria-describedby={item.id === "settings" && dirty ? "pending-preferences" : item.id === "files" && data ? "nav-file-count" : undefined} aria-current={page === item.id ? "page" : undefined} onClick={() => setPage(item.id)}><item.icon size={16} aria-hidden="true" /><span>{item.name()}</span>{item.id === "files" && data && <span className="nav-count" id="nav-file-count">{files.length}<span className="sr-only"> {t("files in the folder")}</span></span>}{item.id === "settings" && dirty && <><span className="draft-dot" aria-hidden="true" /><span id="pending-preferences" className="sr-only">{t("Unsaved changes")}</span></>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="sidebar-folder">{data?.preferences.source && <button type="button" className="sidebar-route" title={[data.preferences.source, ...data.preferences.extra_sources].map(displayPath).join("\n")} onClick={() => openSettings("folders")}><span className="route-from"><FolderOpen size={14} aria-hidden="true" /><span className="ellipsis">{displayPath(basename(data.preferences.source))}{data.preferences.extra_sources.length > 0 && ` +${data.preferences.extra_sources.length}`}</span></span><span className="route-to"><ArrowRight size={14} aria-hidden="true" /><span className="sr-only">{t("Destination")}: </span><span className="ellipsis">{displayPath(basename(data.preferences.destination))}</span></span></button>}<button type="button" className={"monitor-status " + (data?.monitoring ? "online" : "")} onClick={() => openSettings("automation")}><span className="small-dot" />{working ? t("Operation in progress") : data?.monitoring ? t("Monitor on") : t("Monitor paused")}</button></div><div className="app-version"><span>{t("Local storage")}</span><button type="button" aria-label={`${t("About")} (v${version})`} onClick={() => openSettings("about")}>v{version}</button></div></div>
     </aside>
@@ -387,6 +405,7 @@ function OrganizerApp() {
         {!native && <div className="banner" role="status"><FolderDown size={16} aria-hidden="true" /><div><strong>{t("Open the desktop app to access your files")}</strong><p>{t("Run")} <code>npm run tauri dev</code>. {t("Real operations only run in the Tauri app.")}</p></div></div>}
         {dirty && page !== "settings" && <div className="banner" role="status"><PencilLine size={16} aria-hidden="true" /><div><strong>{t("You have unsaved settings")}</strong><p>{t("Your draft was kept. Operations use the saved settings.")}</p><div className="notice-actions"><Button variant="outline" size="sm" onClick={() => setPage("settings")}>{t("Review changes")}</Button><Button variant="ghost" size="sm" disabled={working} onClick={discardDraft}>{t("Discard changes")}</Button></div></div></div>}
         {data?.update_version && <div className="banner" role="status"><ArrowDownToLine size={16} aria-hidden="true" /><div><strong>{t("New version ready to install")}: {data.update_version}</strong><p>{dirty ? t("Save or discard your changes before installing.") : t("The app closes, installs the new version and opens again.")}</p><div className="notice-actions"><Button size="sm" disabled={working || dirty} onClick={() => void run(() => api.installUpdate())}>{t("Install now")}</Button></div></div></div>}
+        {decorated && holidayNotice && <div className="banner" role="status"><Snowflake size={16} aria-hidden="true" /><div><strong>{t("Holiday decorations are on")}</strong><p>{t("You can turn them off here or later in Settings, under Appearance.")}</p><div className="notice-actions"><Button variant="outline" size="sm" disabled={working || dirty} onClick={() => void hideDecorations()}>{t("Turn off decorations")}</Button><Button variant="ghost" size="sm" onClick={dismissHolidayNotice}>{t("Got it")}</Button></div></div></div>}
         {error && !preview && !undoTarget && <ProblemNotice title={t("The action didn't finish")} message={error} busy={working} action={t("Check again")} onRecover={() => void run(async () => { await refresh(true); })} onDismiss={() => setError("")} />}
         {data?.scan_error && <ProblemNotice title={t("The folder needs attention")} message={data.scan_error} persistent busy={working} action={t("Review folders")} onRecover={() => openSettings("folders")} />}
         {data?.watch_error && <ProblemNotice title={t("There's a problem with monitoring")} message={data.watch_error} persistent busy={working} action={data.preferences.automatic ? t("Check and restart monitor") : t("Review automation")} onRecover={() => { if (data.preferences.automatic) void run(async () => { await api.retryMonitoring(); }, "monitor"); else openSettings("automation"); }} />}

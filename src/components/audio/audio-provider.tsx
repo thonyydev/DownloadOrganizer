@@ -3,7 +3,7 @@ import { Component, createContext, useCallback, useContext, useEffect, useLayout
 import { flushSync } from "react-dom";
 import { SoundProvider, useAnalyser, useSound } from "@web-kits/audio/react";
 import type { VoiceHandle } from "@web-kits/audio";
-import { sounds, type SoundName } from "@/lib/sounds";
+import { holidaySounds, sounds, type SoundName } from "@/lib/sounds";
 
 export const audioStorageKey = "download-organizer.audio.v1";
 export interface AudioPreferences { enabled: boolean; volume: number }
@@ -26,6 +26,8 @@ interface AudioControls {
   preferences: AudioPreferences; draft: AudioPreferences; dirty: boolean; storageError: boolean; motionAllowed: boolean;
   save: (captured?: AudioPreferences) => void; discard: () => void;
   update: (preferences: AudioPreferences) => void; prepare: (forPreview?: boolean) => void; play: (name: SoundName) => void; preview: (name: SoundName) => void;
+  // The holiday versions of the sounds, while the holiday decorations are on.
+  setFestive: (festive: boolean) => void;
 }
 const AudioFeedbackContext = createContext<AudioControls | null>(null);
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -45,18 +47,20 @@ export function useAudioFeedback() {
 // In 0.2.0, the React entrypoint has its own engine context. Access it through the
 // public analyser instead of ensureReady() from the separate core entrypoint.
 // This bridge is mounted synchronously ONLY on a user gesture; no FFT polling.
-function PreviewPlayers({ playersRef }: { playersRef: RefObject<Players | null> }) {
-  const organize = useSound(sounds.organize), restore = useSound(sounds.restore);
-  const warning = useSound(sounds.warning), saved = useSound(sounds.saved);
+function PreviewPlayers({ playersRef, festive }: { playersRef: RefObject<Players | null>; festive: boolean }) {
+  const set = festive ? { ...sounds, ...holidaySounds } : sounds;
+  const organize = useSound(set.organize), restore = useSound(set.restore);
+  const warning = useSound(set.warning), saved = useSound(set.saved);
   useLayoutEffect(() => { playersRef.current = { organize, restore, warning, saved }; return () => { playersRef.current = null; }; }, [playersRef, organize, restore, warning, saved]);
   return null;
 }
 
-function AudioEngine({ engineRef, draft, enabled }: { engineRef: RefObject<Engine | null>; draft: AudioPreferences; enabled: boolean }) {
+function AudioEngine({ engineRef, draft, enabled, festive }: { engineRef: RefObject<Engine | null>; draft: AudioPreferences; enabled: boolean; festive: boolean }) {
   const analyser = useAnalyser({ fftSize: 32 });
   const context = analyser.node.context as AudioContext;
-  const organize = useSound(sounds.organize), restore = useSound(sounds.restore);
-  const warning = useSound(sounds.warning), saved = useSound(sounds.saved);
+  const set = festive ? { ...sounds, ...holidaySounds } : sounds;
+  const organize = useSound(set.organize), restore = useSound(set.restore);
+  const warning = useSound(set.warning), saved = useSound(set.saved);
   const voice = useRef<VoiceHandle | undefined>(undefined);
   const previewVoice = useRef(false);
   const lifecycle = useRef(0);
@@ -81,7 +85,7 @@ function AudioEngine({ engineRef, draft, enabled }: { engineRef: RefObject<Engin
       queueMicrotask(() => { if (lifecycle.current === generation && context.state !== "closed") void context.close().catch(() => {}); });
     };
   }, [context, engine]);
-  return <SoundProvider enabled={draft.enabled && enabled} volume={draft.volume}><PreviewPlayers playersRef={previewPlayers} /></SoundProvider>;
+  return <SoundProvider enabled={draft.enabled && enabled} volume={draft.volume}><PreviewPlayers playersRef={previewPlayers} festive={festive} /></SoundProvider>;
 }
 
 class AudioUnavailable extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -95,6 +99,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState(preferences);
   const [storageError, setStorageError] = useState(false);
   const [started, setStarted] = useState(false);
+  const [festive, setFestive] = useState(false);
   const canMove = useSyncExternalStore(subscribeMotion, motionAllowed, () => false);
   const engineRef = useRef<Engine | null>(null);
   const allowed = useRef(false);
@@ -132,7 +137,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => { engineRef.current?.stop(); }, [preferences, canMove]);
   useEffect(() => { engineRef.current?.stop(true); }, [draft]);
   return <SoundProvider enabled={preferences.enabled && canMove} volume={preferences.volume}>
-    {started && <AudioUnavailable><AudioEngine engineRef={engineRef} draft={draft} enabled={canMove} /></AudioUnavailable>}
-    <AudioFeedbackContext value={{ preferences, draft, dirty, storageError, motionAllowed: canMove, update, save, discard, prepare: prepareEngine, play, preview }}>{children}</AudioFeedbackContext>
+    {started && <AudioUnavailable><AudioEngine engineRef={engineRef} draft={draft} enabled={canMove} festive={festive} /></AudioUnavailable>}
+    <AudioFeedbackContext value={{ preferences, draft, dirty, storageError, motionAllowed: canMove, update, save, discard, prepare: prepareEngine, play, preview, setFestive }}>{children}</AudioFeedbackContext>
   </SoundProvider>;
 }
