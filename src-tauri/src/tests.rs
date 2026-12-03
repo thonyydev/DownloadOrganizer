@@ -2460,7 +2460,7 @@ fn statistics_count_only_files_that_stay_organized_in_the_period() {
     old_file(&Path::new(&prefs.source).join("b.png"), b"abc");
     old_file(&Path::new(&prefs.source).join("c.PNG"), b"abcd");
     let op = execute(&mut runtime, plan(&prefs), "manual", None).unwrap();
-    let stats = runtime.store.statistics(None).unwrap();
+    let stats = runtime.store.statistics(None, None).unwrap();
     assert_eq!(stats.operations.len(), 1);
     assert_eq!(
         (
@@ -2485,11 +2485,24 @@ fn statistics_count_only_files_that_stay_organized_in_the_period() {
     );
     let created = stats.operations[0].created;
     assert_eq!(
-        runtime.store.statistics(Some(created + 1)).unwrap(),
+        runtime.store.statistics(Some(created + 1), None).unwrap(),
         store::Statistics::default()
     );
+    assert_eq!(
+        runtime.store.statistics(None, Some(created)).unwrap(),
+        store::Statistics::default()
+    );
+    assert_eq!(
+        runtime
+            .store
+            .statistics(Some(created), Some(created + 1))
+            .unwrap()
+            .operations
+            .len(),
+        1
+    );
     undo(&mut runtime, op, None).unwrap();
-    let stats = runtime.store.statistics(None).unwrap();
+    let stats = runtime.store.statistics(None, None).unwrap();
     assert!(stats.operations.is_empty() && stats.categories.is_empty() && stats.largest.is_empty());
     assert_eq!((stats.undone, stats.failed), (3, 0));
 }

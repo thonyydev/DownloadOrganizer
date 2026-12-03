@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { date } from "./api";
-import { holidaySeason } from "./experience";
+import { holidaySeason, reviewYear } from "./experience";
 
 it("diz hoje e ontem pelo calendário, e a data curta nos outros dias", () => {
   const now = new Date(2026, 10, 9, 0, 30).getTime();
@@ -17,4 +17,11 @@ it("decora só de 1 de dezembro a 6 de janeiro", () => {
   expect(holidaySeason(new Date(2026, 11, 1, 0, 0))).toBe(true);
   expect(holidaySeason(new Date(2027, 0, 6, 23, 59))).toBe(true);
   expect(holidaySeason(new Date(2027, 0, 7, 0, 0))).toBe(false);
+});
+
+it("abre a retrospectiva de dezembro a janeiro, sobre o ano que termina", () => {
+  expect(reviewYear(new Date(2026, 10, 30, 23, 59))).toBeNull();
+  expect(reviewYear(new Date(2026, 11, 1, 0, 0))).toBe(2026);
+  expect(reviewYear(new Date(2027, 0, 31, 23, 59))).toBe(2026);
+  expect(reviewYear(new Date(2027, 1, 1, 0, 0))).toBeNull();
 });

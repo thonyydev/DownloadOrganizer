@@ -68,8 +68,8 @@ button.brand:focus-visible { outline-offset: -2px; }
 /* The hat's brim sits on the top edge of the symbol, tilted like it was put on. */
 .brand-hat { position: absolute; top: -15px; left: -1px; width: 30px; height: 22.5px; transform: rotate(-12deg); transform-origin: 40% 90%; pointer-events: none; }
 /* Holiday snow, fading out halfway down: one tile of random flakes used twice at different sizes, each falling exactly one tile per loop so it repeats without a seam. */
-.sidebar-snow { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, .5), transparent 50%); mask-image: url("./assets/snow.svg"), url("./assets/snow.svg"); mask-size: 200px 200px, 290px 290px; mask-position: 0 0, 70px 40px; animation: snowfall 26s linear infinite; }
-:root:not(.dark) .sidebar-snow { background: linear-gradient(rgba(70, 110, 130, .45), transparent 50%); }
+.snow { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, .5), transparent 50%); mask-image: url("./assets/snow.svg"), url("./assets/snow.svg"); mask-size: 200px 200px, 290px 290px; mask-position: 0 0, 70px 40px; animation: snowfall 26s linear infinite; }
+:root:not(.dark) .snow { background: linear-gradient(rgba(70, 110, 130, .45), transparent 50%); }
 @keyframes snowfall { to { mask-position: 0 200px, 70px 330px; } }
 .brand-icon img { display: block; width: 28px; height: 28px; }
 .sidebar nav { position: relative; margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); display: grid; gap: 2px; }
@@ -339,6 +339,11 @@ tbody tr:has(.file-disclosure[aria-expanded=true]) { background: var(--surface-s
 .notice p { color: var(--muted); font-size: var(--text-meta); }
 .notice strong { color: var(--foreground); font-weight: 500; }
 .custom-rule { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+/* Year in review: the guide's dialog, with large figures in place of the screenshot. */
+.review-stage { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-5); padding: var(--space-6); aspect-ratio: 16 / 10; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background); text-align: center; }
+.review-kicker { color: var(--muted); font-size: var(--text-body); }
+.review-value { color: var(--brand); font-size: 64px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+.review-line { color: var(--muted); font-size: var(--text-body); overflow-wrap: anywhere; }
 [data-slot=dialog-content].guide { width: min(640px, calc(100vw - 32px)); max-width: none; }
 .guide-image { display: block; width: 100%; margin-top: var(--space-5); aspect-ratio: 16 / 10; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background); }
 .guide-text { color: var(--muted); font-size: var(--text-control); min-height: 3lh; }

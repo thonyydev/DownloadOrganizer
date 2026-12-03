@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Tooltip } from "radix-ui";
-import { ArrowDownToLine, ArrowRight, BarChart3, FolderDown, FolderOpen, History, LayoutDashboard, Loader2, PencilLine, RefreshCw, Settings2, Share2, Snowflake } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, BarChart3, FolderDown, FolderOpen, History, LayoutDashboard, Loader2, PencilLine, RefreshCw, Gift, Settings2, Share2, Snowflake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Overview } from "@/components/overview";
@@ -10,6 +10,7 @@ import { HistoryView } from "@/components/history";
 import { FilesPage } from "@/components/files-page";
 import { FilePreviewDialog } from "@/components/file-preview-dialog";
 import { ShareStats } from "@/components/share-stats";
+import { YearReview } from "@/components/year-review";
 import { StatisticsView } from "@/components/statistics";
 import { Settings, type SettingsTab } from "@/components/settings";
 import { SettingsActions } from "@/components/settings-actions";
@@ -21,7 +22,7 @@ import { NavigationIndicator, PageTransition, useContentMotion, usePagePosition 
 import { useMotionAllowed } from "@/components/motion/feedback";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import { SuccessNotice } from "@/components/success-notice";
-import { errorMessage, holidaySeason, isRunning, previewIssue, reconcileDraft, samePreferences, type Action, type PreferencesDraft } from "@/lib/experience";
+import { errorMessage, holidaySeason, reviewYear, isRunning, previewIssue, reconcileDraft, samePreferences, type Action, type PreferencesDraft } from "@/lib/experience";
 import { api, basename, displayPath, native, summarizeOperation, type FileEntry, type Operation, type OperationSummary, type Preview, type Progress, type Snapshot } from "@/lib/api";
 import { useHistoryPages } from "@/lib/use-history";
 import { createProgressPresenter } from "@/lib/progress";
@@ -211,6 +212,8 @@ function OrganizerApp() {
   useEffect(() => () => clearTimeout(feedbackTimer.current), []);
   const [welcome, setWelcome] = useState<"onboarding" | "news" | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [review, setReview] = useState<"slides" | "share" | null>(null);
+  const year = reviewYear();
   const [trashed, setTrashed] = useState<number | null>(null);
   const welcomed = useRef(false);
   // Decided once, from the first snapshot: its history tells an update from a new install.
@@ -395,13 +398,13 @@ function OrganizerApp() {
 
   return <Tooltip.Provider delayDuration={500} skipDelayDuration={300}><div className="app-shell" ref={themeRef}>
     <aside className="sidebar">
-      {decorated && <div className="sidebar-snow" aria-hidden="true" />}
+      {decorated && <div className="snow" aria-hidden="true" />}
       <button type="button" className="brand" aria-label={`Download Organizer, ${t("About")}`} onClick={() => openSettings("about")}><span className="brand-icon"><img src={data?.preferences.theme === "light" ? brandPrimary : brandWhite} width={32} height={32} alt="" aria-hidden="true" />{decorated && <svg className="brand-hat" viewBox="0 0 32 24" aria-hidden="true"><path d="M5 18C6 9 11 3 17 3c5 0 8 3 9 7l-4 8z" fill="#d6453d" /><g fill="#f4f1ec" stroke="rgba(0,0,0,.22)" strokeWidth=".8"><circle cx="26.5" cy="11" r="3" /><rect x="2" y="16" width="24" height="6.5" rx="3.25" /></g></svg>}</span><span>Download Organizer</span></button>
       <nav aria-label={t("Main navigation")}><NavigationIndicator page={page} />{pages.map((item, index) => <button key={item.id} className={"nav-item " + (page === item.id ? "active" : "")} aria-keyshortcuts={`Control+${index + 1}`} aria-label={item.name()} aria-describedby={item.id === "settings" && dirty ? "pending-preferences" : item.id === "files" && data ? "nav-file-count" : undefined} aria-current={page === item.id ? "page" : undefined} onClick={() => setPage(item.id)}><item.icon size={16} aria-hidden="true" /><span>{item.name()}</span>{item.id === "files" && data && <span className="nav-count" id="nav-file-count">{files.length}<span className="sr-only"> {t("files in the folder")}</span></span>}{item.id === "settings" && dirty && <><span className="draft-dot" aria-hidden="true" /><span id="pending-preferences" className="sr-only">{t("Unsaved changes")}</span></>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="sidebar-folder">{data?.preferences.source && <button type="button" className="sidebar-route" title={[data.preferences.source, ...data.preferences.extra_sources].map(displayPath).join("\n")} onClick={() => openSettings("folders")}><span className="route-from"><FolderOpen size={14} aria-hidden="true" /><span className="ellipsis">{displayPath(basename(data.preferences.source))}{data.preferences.extra_sources.length > 0 && ` +${data.preferences.extra_sources.length}`}</span></span><span className="route-to"><ArrowRight size={14} aria-hidden="true" /><span className="sr-only">{t("Destination")}: </span><span className="ellipsis">{displayPath(basename(data.preferences.destination))}</span></span></button>}<button type="button" className={"monitor-status " + (data?.monitoring ? "online" : "")} onClick={() => openSettings("automation")}><span className="small-dot" />{working ? t("Operation in progress") : data?.monitoring ? t("Monitor on") : t("Monitor paused")}</button></div><div className="app-version"><span>{t("Local storage")}</span><button type="button" aria-label={`${t("About")} (v${version})`} onClick={() => openSettings("about")}>v{version}</button></div></div>
     </aside>
     <div className="main-shell">
-      <main className="content"><div className="page-heading"><div><h1 ref={mainHeading} tabIndex={-1}>{current.name()}</h1><p>{page === "dashboard" ? t("What arrived, where it goes and what has moved") : page === "files" ? t("Files in the source folder and where each one goes") : page === "history" ? t("Every recorded move, with the option to undo") : page === "statistics" ? t("What you organized, when and how") : t("Folders, rules and organization preferences")}</p></div><div className="heading-actions">{page !== "settings" && !!data?.history.length && <Button variant="outline" size="sm" onClick={() => setSharing(true)}><Share2 aria-hidden="true" />{t("Share your stats")}</Button>}<Button variant="outline" size="sm" aria-label={t("Refresh files")} disabled={!native || working || loading} onClick={() => void run(async () => { await refresh(true); })}><RefreshCw aria-hidden="true" className={loading || (busy && action?.kind === "refresh") ? "spin" : ""} />{t("Refresh")}</Button>{page !== "settings" && <Button disabled={!data || working || loading || !files.length || !!data?.scan_error} onClick={() => void updatePreview()}><FolderDown aria-hidden="true" />{busy && action?.kind === "preview" ? t("Preparing preview…") : t("Organize files")}</Button>}</div></div>
+      <main className="content"><div className="page-heading"><div><h1 ref={mainHeading} tabIndex={-1}>{current.name()}</h1><p>{page === "dashboard" ? t("What arrived, where it goes and what has moved") : page === "files" ? t("Files in the source folder and where each one goes") : page === "history" ? t("Every recorded move, with the option to undo") : page === "statistics" ? t("What you organized, when and how") : t("Folders, rules and organization preferences")}</p></div><div className="heading-actions">{page === "statistics" && year !== null && !!data?.history.length && <Button variant="outline" size="sm" onClick={() => setReview("slides")}><Gift aria-hidden="true" />{`${t("Year in review")} ${year}`}</Button>}{page !== "settings" && !!data?.history.length && <Button variant="outline" size="sm" onClick={() => setSharing(true)}><Share2 aria-hidden="true" />{t("Share your stats")}</Button>}<Button variant="outline" size="sm" aria-label={t("Refresh files")} disabled={!native || working || loading} onClick={() => void run(async () => { await refresh(true); })}><RefreshCw aria-hidden="true" className={loading || (busy && action?.kind === "refresh") ? "spin" : ""} />{t("Refresh")}</Button>{page !== "settings" && <Button disabled={!data || working || loading || !files.length || !!data?.scan_error} onClick={() => void updatePreview()}><FolderDown aria-hidden="true" />{busy && action?.kind === "preview" ? t("Preparing preview…") : t("Organize files")}</Button>}</div></div>
         {!native && <div className="banner" role="status"><FolderDown size={16} aria-hidden="true" /><div><strong>{t("Open the desktop app to access your files")}</strong><p>{t("Run")} <code>npm run tauri dev</code>. {t("Real operations only run in the Tauri app.")}</p></div></div>}
         {dirty && page !== "settings" && <div className="banner" role="status"><PencilLine size={16} aria-hidden="true" /><div><strong>{t("You have unsaved settings")}</strong><p>{t("Your draft was kept. Operations use the saved settings.")}</p><div className="notice-actions"><Button variant="outline" size="sm" onClick={() => setPage("settings")}>{t("Review changes")}</Button><Button variant="ghost" size="sm" disabled={working} onClick={discardDraft}>{t("Discard changes")}</Button></div></div></div>}
         {data?.update_version && <div className="banner" role="status"><ArrowDownToLine size={16} aria-hidden="true" /><div><strong>{t("New version ready to install")}: {data.update_version}</strong><p>{dirty ? t("Save or discard your changes before installing.") : t("The app closes, installs the new version and opens again.")}</p><div className="notice-actions"><Button size="sm" disabled={working || dirty} onClick={() => void run(() => api.installUpdate())}>{t("Install now")}</Button></div></div></div>}
@@ -430,7 +433,8 @@ function OrganizerApp() {
       onOrganize={(excluded, renameConflicts, count) => { if (!preview || issue || !reviewed) return; const id = preview.id; organizeCount.current = count; void run(() => api.organize(id, excluded, renameConflicts), "organize"); }}
       onUndo={() => { if (!undoTarget) return; const id = undoTarget.id; void run(async () => { await api.undo(id); return id; }, "undo"); }}
       onOpenDestination={preview?.folder ? undefined : openDestination} onUndoResult={() => { const id = action?.operationId; const operation = resultOperation ?? data?.history.find(op => op.id === id); if (!operation) return; closeDialogs(); void openUndo(operation); }} onViewResult={() => { const id = action?.operationId; const operation = resultOperation ?? data?.history.find(op => op.id === id); if (operation) upsertHistory(summarizeOperation(operation)); closeDialogs(); setPage("history"); if (id !== undefined) setExpanded(id); }} />
-    <ShareStats open={sharing} categories={categories} onClose={() => setSharing(false)} />
+    {review === "slides" && year !== null && <YearReview year={year} categories={categories} snow={decorated} onClose={() => setReview(null)} onShare={() => setReview("share")} />}
+    <ShareStats open={sharing || review === "share"} year={review === "share" ? year : null} categories={categories} onClose={() => { setSharing(false); setReview(null); }} />
     {welcome && <Guide kind={welcome} onClose={() => setWelcome(null)} onFinish={() => { setWelcome(null); openSettings("folders"); }} />}
     <Dialog open={closeRequested} onOpenChange={setCloseRequested}><DialogContent><DialogHeader><DialogTitle>{working ? t("An operation is in progress") : dirty ? t("You have unsaved changes") : t("Close the app?")}</DialogTitle><DialogDescription>{working ? t("Wait for it to finish before closing the app.") : dirty ? t("You can save or discard the draft before leaving.") : t("The operation finished. See the history to check the results.")}</DialogDescription></DialogHeader>
       {working && <OperationFeedback action={isRunning(action) ? action : automatic} />}

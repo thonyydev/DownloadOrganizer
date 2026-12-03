@@ -647,5 +647,16 @@
   "You have the latest version": "Vous avez la version la plus récente",
   "Couldn't check for updates": "Impossible de rechercher des mises à jour",
   "Check your connection and try again.": "Vérifiez votre connexion et réessayez.",
-  "Settings sections": "Sections des paramètres"
+  "Settings sections": "Sections des paramètres",
+  "Year in review": "Rétrospective",
+  "Your year in files": "Votre année en fichiers",
+  "Top category": "Catégorie principale",
+  "Most common extension": "Extension la plus courante",
+  "Busiest day of the week": "Jour de la semaine le plus actif",
+  "Busiest hour": "Heure la plus active",
+  "Busiest day": "Jour le plus actif",
+  "Largest file": "Fichier le plus volumineux",
+  "Share your year": "Partagez votre année",
+  "Create the image": "Créer l'image",
+  "Organize at least 20 files this year to see your year in review.": "Organisez au moins 20 fichiers cette année pour voir votre rétrospective."
 }

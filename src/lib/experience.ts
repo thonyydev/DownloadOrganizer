@@ -14,6 +14,12 @@ export interface Action {
 // The holiday decorations show from December 1 to January 6. VITE_HOLIDAY=1 forces them on in development, to test outside the season.
 export const holidaySeason = (date = new Date()) => (import.meta.env.DEV && import.meta.env.VITE_HOLIDAY === "1") || date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 6);
 
+// The year in review is about the year that is ending, from December 1 to January 31. VITE_HOLIDAY=1 also opens it in development.
+export function reviewYear(date = new Date()) {
+  if (date.getMonth() === 0) return date.getFullYear() - 1;
+  return date.getMonth() === 11 || (import.meta.env.DEV && import.meta.env.VITE_HOLIDAY === "1") ? date.getFullYear() : null;
+}
+
 export function samePreferences(a: Preferences, b: Preferences) {
   return a.source === b.source && a.destination === b.destination && a.automatic === b.automatic && a.theme === b.theme && a.language === b.language && a.notifications === b.notifications && a.updates === b.updates && a.autostart === b.autostart && a.context_menu === b.context_menu && a.seasonal === b.seasonal && JSON.stringify(a.rules) === JSON.stringify(b.rules) && JSON.stringify(a.extra_sources) === JSON.stringify(b.extra_sources)
     && [...a.enabled_categories].sort().join("\n") === [...b.enabled_categories].sort().join("\n");
