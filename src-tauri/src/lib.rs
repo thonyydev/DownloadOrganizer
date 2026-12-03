@@ -699,8 +699,13 @@ async fn history_page(app: AppHandle, before: Option<i64>) -> Result<HistoryPage
 const SEARCH_LIMIT: usize = 50;
 
 #[tauri::command]
-async fn statistics(app: AppHandle, since: Option<i64>) -> Result<Statistics> {
-    blocking(move || lock(&app.state::<AppState>())?.store.statistics(since)).await
+async fn statistics(app: AppHandle, since: Option<i64>, until: Option<i64>) -> Result<Statistics> {
+    blocking(move || {
+        lock(&app.state::<AppState>())?
+            .store
+            .statistics(since, until)
+    })
+    .await
 }
 
 /// The share card is a PNG drawn by the page, sent as raw bytes. The save dialog runs here,

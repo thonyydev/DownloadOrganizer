@@ -250,20 +250,23 @@ impl Store {
         Ok(())
     }
 
-    /// Statistics of the operations created at or after `since` (all of them for None).
-    pub fn statistics(&self, since: Option<i64>) -> Result<Statistics> {
-        let mut statement = self.db.prepare("SELECT m.source,m.size,m.status,m.operation_id,o.kind,o.created FROM movements m JOIN operations o ON o.id=m.operation_id WHERE o.created>=?1 ORDER BY m.operation_id").map_err(|e| e.to_string())?;
+    /// Statistics of the operations created at or after `since` and before `until` (no bound for None).
+    pub fn statistics(&self, since: Option<i64>, until: Option<i64>) -> Result<Statistics> {
+        let mut statement = self.db.prepare("SELECT m.source,m.size,m.status,m.operation_id,o.kind,o.created FROM movements m JOIN operations o ON o.id=m.operation_id WHERE o.created>=?1 AND o.created<?2 ORDER BY m.operation_id").map_err(|e| e.to_string())?;
         let rows = statement
-            .query_map([since.unwrap_or(i64::MIN)], |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, i64>(1)?,
-                    r.get::<_, String>(2)?,
-                    r.get::<_, i64>(3)?,
-                    r.get::<_, String>(4)?,
-                    r.get::<_, i64>(5)?,
-                ))
-            })
+            .query_map(
+                [since.unwrap_or(i64::MIN), until.unwrap_or(i64::MAX)],
+                |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, i64>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, i64>(3)?,
+                        r.get::<_, String>(4)?,
+                        r.get::<_, i64>(5)?,
+                    ))
+                },
+            )
             .map_err(|e| e.to_string())?;
         let mut stats = Statistics::default();
         let mut categories = HashMap::<&'static str, (i64, i64)>::new();
