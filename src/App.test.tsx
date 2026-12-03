@@ -484,6 +484,23 @@ describe("rascunho de áudio no fluxo global", () => {
       expect(localStorage.getItem("download-organizer-holiday-notice")).toBe("2026");
     } finally { vi.useRealTimers(); }
   });
+  it("recolhe a barra lateral para só os ícones, lembra a escolha e mostra a última organização", async () => {
+    snapshot.history = [{ id: 1, created: new Date(2026, 10, 20, 9, 30).getTime() / 1000, kind: "manual", movements: [] }];
+    localStorage.removeItem("download-organizer-sidebar");
+    try {
+      await start();
+      fireEvent.click(screen.getByRole("button", { name: /^Última organização/ }));
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Histórico");
+      const toggle = screen.getByRole("button", { name: "Recolher menu" });
+      toggle.focus(); fireEvent.click(toggle);
+      expect(document.activeElement).toBe(toggle);
+      expect(toggle.getAttribute("aria-label")).toBe("Expandir menu");
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      expect(localStorage.getItem("download-organizer-sidebar")).toBe("collapsed");
+      // The names leave the screen but stay for screen readers.
+      expect(screen.getByRole("button", { name: "Arquivos" })).toBeTruthy();
+    } finally { localStorage.removeItem("download-organizer-sidebar"); }
+  });
   it("salva as opções de notificações, atualizações, iniciar com o Windows e menu do Explorador", async () => {
     await start(); navigate("Configurações");
     fireEvent.click(setting("switch", "Mostrar notificações"));

@@ -658,5 +658,8 @@
   "Largest file": "Fichier le plus volumineux",
   "Share your year": "Partagez votre année",
   "Create the image": "Créer l'image",
-  "Organize at least 20 files this year to see your year in review.": "Organisez au moins 20 fichiers cette année pour voir votre rétrospective."
+  "Organize at least 20 files this year to see your year in review.": "Organisez au moins 20 fichiers cette année pour voir votre rétrospective.",
+  "Last organized": "Dernière organisation",
+  "Collapse sidebar": "Réduire le menu",
+  "Expand sidebar": "Développer le menu"
 }
