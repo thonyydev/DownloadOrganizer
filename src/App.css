@@ -1,7 +1,7 @@
 @import "tailwindcss" source("./");
 @custom-variant dark (&:is(.dark *));
 
-:root {
+:root, .night {
   color-scheme: dark;
   --background: #141415; --foreground: #ededed; --card: #19191b; --sidebar: #0f0f10;
   --muted: #a1a1a6; --muted-foreground: #a1a1a6; --faint: #8b8b91; --border: #ededed17;
@@ -74,7 +74,9 @@ button.brand:focus-visible { outline-offset: -2px; }
 .brand-icon img { display: block; width: 28px; height: 28px; }
 .sidebar nav { position: relative; margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); display: grid; gap: 2px; }
 .nav-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: var(--space-1) 10px; border-radius: var(--radius); background: transparent; color: var(--muted); font-size: var(--text-control); text-align: left; }
-.nav-item > svg { color: var(--faint); }
+.nav-item > svg { color: var(--faint); transition: color 150ms ease; }
+/* Hover eases like the buttons do, so the sidebar doesn't feel snappier than the page. */
+.nav-item, button.brand, .sidebar-route, .app-version > button, .sidebar-bottom .monitor-status { transition: background-color 150ms ease, color 150ms ease; }
 .nav-item:hover { background: var(--accent); color: var(--foreground); }
 .nav-item:hover > svg { color: var(--foreground); }
 .nav-item.active { background: color-mix(in srgb, var(--brand) 12%, var(--sidebar)); color: var(--foreground); font-weight: 500; }
@@ -85,6 +87,23 @@ button.brand:focus-visible { outline-offset: -2px; }
 .nav-count { margin-left: auto; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--muted); font-family: var(--font-code); font-size: var(--text-meta); font-weight: 400; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .nav-item.active .nav-count { background: color-mix(in srgb, var(--brand) 22%, transparent); color: var(--foreground); }
 .draft-dot { width: 6px; height: 6px; border-radius: 50%; margin-left: auto; background: var(--warning-foreground); }
+.nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The page shortcut shows on hover or keyboard focus, in place of the count. */
+.nav-shortcut { position: absolute; right: 10px; top: 50%; translate: 0 -50%; color: var(--faint); font-family: var(--font-code); font-size: var(--text-meta); opacity: 0; pointer-events: none; }
+.nav-shortcut, .nav-count, .draft-dot { transition: opacity 150ms ease; }
+/* In a narrow sidebar a label could run under it, so it shows only from the default width up. */
+@media (min-width: 851px) { .nav-item:is(:hover, :focus-visible) .nav-shortcut { opacity: 1; } .nav-item:is(:hover, :focus-visible) :is(.nav-count, .draft-dot) { opacity: 0; } }
+.sidebar-tip kbd { margin-left: var(--space-3); color: var(--faint); font-family: var(--font-code); }
+.sidebar-last small { color: var(--faint); font-size: inherit; }
+.sidebar-last time { color: var(--muted); }
+/* Icons only: the names move to tooltips and stay for screen readers. */
+.sidebar-collapsed { --sidebar-width: 64px; }
+.sidebar-collapsed :is(.brand, .nav-item) { justify-content: center; padding-inline: 0; }
+.sidebar-collapsed :is(.brand-name, .nav-label, .nav-count, .route-from .ellipsis, .route-to, .monitor-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sidebar-collapsed :is(.sidebar-last, .app-version, .nav-shortcut) { display: none; }
+.sidebar-collapsed .sidebar-folder { padding: var(--space-1); justify-items: center; }
+.sidebar-collapsed .sidebar-bottom .monitor-status { justify-self: center; }
+.sidebar-collapsed .draft-dot { position: absolute; top: 6px; right: 6px; }
 .sidebar-bottom { margin-top: auto; padding-top: var(--space-6); display: grid; gap: var(--space-2); font-size: var(--text-meta); }
 /* The folder being organized and its watch, in view from every page. */
 .sidebar-folder { display: grid; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
@@ -121,8 +140,8 @@ button.brand:focus-visible { outline-offset: -2px; }
 .source-meta { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-2); flex-wrap: wrap; font-size: var(--text-meta); color: var(--muted); }
 .monitor-status { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
 .monitor-status.online { color: var(--success-foreground); }
-/* A slow ring around the dot says the folder is being watched right now. */
-.monitor-status.online .small-dot { animation: monitor-pulse 2.4s ease-out infinite; }
+/* A few slow rings when watching starts; the steady green dot says it after that, without motion all day. */
+.monitor-status.online .small-dot { animation: monitor-pulse 2.4s ease-out 3; }
 @keyframes monitor-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 50%, transparent); } 70%, 100% { box-shadow: 0 0 0 5px transparent; } }
 .sidebar-bottom .monitor-status { justify-self: start; padding: 3px var(--space-2); border-radius: 999px; background: var(--accent); }
 .sidebar-bottom .monitor-status.online { background: var(--success-surface); }
@@ -339,11 +358,6 @@ tbody tr:has(.file-disclosure[aria-expanded=true]) { background: var(--surface-s
 .notice p { color: var(--muted); font-size: var(--text-meta); }
 .notice strong { color: var(--foreground); font-weight: 500; }
 .custom-rule { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
-/* Year in review: the guide's dialog, with large figures in place of the screenshot. */
-.review-stage { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-5); padding: var(--space-6); aspect-ratio: 16 / 10; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background); text-align: center; }
-.review-kicker { color: var(--muted); font-size: var(--text-body); }
-.review-value { color: var(--brand); font-size: 64px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
-.review-line { color: var(--muted); font-size: var(--text-body); overflow-wrap: anywhere; }
 [data-slot=dialog-content].guide { width: min(640px, calc(100vw - 32px)); max-width: none; }
 .guide-image { display: block; width: 100%; margin-top: var(--space-5); aspect-ratio: 16 / 10; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background); }
 .guide-text { color: var(--muted); font-size: var(--text-control); min-height: 3lh; }
@@ -432,8 +446,8 @@ tbody tr:has(.file-disclosure[aria-expanded=true]) { background: var(--surface-s
 .undo-files small { display: block; color: var(--muted); font-family: var(--font-code); font-size: var(--text-meta); overflow-wrap: anywhere; }
 .path-tooltip { z-index: 60; max-width: min(28rem,calc(100vw - 24px)); max-height: var(--radix-tooltip-content-available-height); overflow-y: auto; overflow-wrap: anywhere; padding: var(--space-2) var(--space-3); background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-dialog); font-size: var(--text-meta); }
 [data-slot=dialog-overlay][data-state=open] { animation: dialog-appear var(--motion-modal) var(--ease); }
-[data-slot=dialog-content][data-state=closed] { animation: dialog-close var(--motion-modal-exit) ease-in; }
-[data-slot=dialog-overlay][data-state=closed] { animation: dialog-disappear var(--motion-modal-exit) ease-in; }
+[data-slot=dialog-content][data-state=closed] { animation: dialog-close var(--motion-modal-exit) var(--ease); }
+[data-slot=dialog-overlay][data-state=closed] { animation: dialog-disappear var(--motion-modal-exit) var(--ease); }
 @keyframes dialog-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dialog-disappear { to { opacity: 0; } }
 /* Radix Presence owns exit/unmount and focus restoration through animationend. */
@@ -542,3 +556,110 @@ tbody tr:has(.file-disclosure[aria-expanded=true]) { background: var(--surface-s
 .about-brand { display: flex; align-items: center; gap: var(--space-3); align-self: start; }
 .about-brand img { flex-shrink: 0; }
 .about-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+
+/* Always-dark surfaces, in either theme: the year in review and its banner. They take the dark tokens from the `:root, .night` rule. */
+.night { color: var(--foreground); }
+:root .night .snow { z-index: 0; background: linear-gradient(rgba(255, 255, 255, .55), transparent 60%); }
+
+/* Year in review: full window, one chapter at a time. */
+.yr { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; background: #09090b; outline: none; }
+.yr > :not(.yr-glow, .snow) { position: relative; z-index: 1; }
+.yr-glow { position: absolute; left: 50%; top: 45%; width: 80vmax; height: 80vmax; margin: -40vmax 0 0 -40vmax; border-radius: 50%; opacity: .16; filter: blur(140px); pointer-events: none; }
+.yr-header { padding: var(--space-5) var(--space-8) 0; }
+.yr-progress { display: flex; gap: 6px; }
+.yr-progress span { flex: 1; height: 3px; border-radius: 2px; background: #ffffff1f; overflow: hidden; }
+.yr-progress i { display: block; height: 100%; background: var(--foreground); transform-origin: left; }
+.yr-bar { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-3); }
+.yr-brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: var(--text-control); font-weight: 600; }
+.yr-brand img { width: 20px; height: 20px; }
+.yr-stage { display: grid; place-items: center; padding: var(--space-4) clamp(24px, 6vw, 96px); overflow-y: auto; }
+.yr-chapter { width: 100%; max-width: 1040px; }
+.yr-center { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
+.yr-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 6vw, 88px); }
+.yr-copy { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; container-type: inline-size; }
+.yr-kicker { color: var(--brand); font-size: 15px; font-weight: 600; }
+.yr-year { display: flex; color: var(--brand); font-size: clamp(96px, 19vw, 220px); font-weight: 700; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.yr-year span { display: inline-block; }
+.yr-figure { font-size: clamp(48px, 7vw, 88px); font-weight: 700; line-height: 1.02; letter-spacing: -.03em; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+/* A word shrinks to fit the column, about .6em a letter, and lines break only between words. */
+.yr-figure.fit { font-size: min(clamp(48px, 7vw, 88px), calc(155cqi / var(--chars))); }
+.yr-title { font-size: clamp(24px, 3vw, 34px); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.yr-line { color: var(--muted); font-size: 16px; line-height: 1.5; }
+.yr-line strong { color: var(--foreground); font-weight: 600; }
+.yr-hint { margin-top: var(--space-4); color: var(--faint); font-size: var(--text-control); }
+.yr-name { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.yr-dot { display: inline-block; width: 10px; height: 10px; margin-right: var(--space-2); border-radius: 50%; }
+.yr-months { display: grid; gap: 8px; height: clamp(180px, 36vh, 320px); }
+.yr-month { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.yr-month-track { flex: 1; display: flex; align-items: flex-end; }
+.yr-month-track i { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: #ffffff24; transform-origin: bottom; }
+.yr-month.best i { background: var(--brand); box-shadow: 0 0 32px #5fc4be55; }
+.yr-month span { color: var(--faint); font-size: 11px; text-align: center; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.yr-month.best span { color: var(--foreground); font-weight: 600; }
+.yr-panel { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.yr-stack { display: flex; gap: 3px; height: 20px; border-radius: 10px; overflow: hidden; }
+.yr-stack i { display: block; min-width: 4px; transform-origin: left; }
+.yr-legend { display: grid; gap: 10px; }
+.yr-legend li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.yr-legend i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.yr-legend strong { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.yr-extensions { display: flex; flex-direction: column; gap: var(--space-2); }
+.yr-extensions p { color: var(--muted); font-size: var(--text-control); }
+.yr-extensions ul { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.yr-extensions li { padding: 5px 12px; border: 1px solid #ffffff1f; border-radius: 999px; font-family: var(--font-code); font-size: var(--text-control); }
+.yr-extensions small { margin-left: var(--space-2); color: var(--muted); font-size: inherit; }
+.yr-heatmap { display: grid; gap: 4px; min-width: 0; }
+.yr-heat-row { display: grid; grid-template-columns: 18px repeat(24, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.yr-heat-row > span { color: var(--faint); font-size: 11px; }
+.yr-heat-row i { aspect-ratio: 1; border-radius: 3px; background: var(--brand); }
+.yr-heat-row i.peak { outline: 2px solid var(--foreground); outline-offset: 1px; box-shadow: 0 0 18px var(--brand); }
+.yr-heat-hours span { color: var(--faint); font-size: 10px; white-space: nowrap; overflow: visible; }
+.yr-ring { position: relative; justify-self: center; width: clamp(200px, 26vw, 300px); aspect-ratio: 1; }
+.yr-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); filter: drop-shadow(0 0 14px #5fc4be55); overflow: visible; }
+.yr-ring circle { fill: none; stroke-width: 14; }
+.yr-ring-track { stroke: #ffffff17; }
+.yr-ring-fill { stroke: var(--brand); stroke-linecap: round; }
+.yr-ring p { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(44px, 5.5vw, 68px); font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.yr-file { position: relative; justify-self: center; width: clamp(140px, 18vw, 210px); }
+.yr-file svg { display: block; width: 100%; filter: drop-shadow(0 20px 40px #0008); }
+.yr-file-body { fill: color-mix(in srgb, currentColor 14%, #111114); stroke: currentColor; stroke-width: 3; }
+.yr-file-fold { fill: color-mix(in srgb, currentColor 30%, #111114); stroke: currentColor; stroke-width: 3; stroke-linejoin: round; }
+.yr-file span { position: absolute; inset: auto 0 24% 0; text-align: center; font-family: var(--font-code); font-size: clamp(22px, 2.6vw, 34px); font-weight: 700; }
+.yr-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.yr-status { min-height: 1lh; color: var(--muted); font-size: var(--text-control); }
+.yr-card { justify-self: center; width: min(100%, 46vh, 420px); aspect-ratio: 1; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px #000b, 0 0 0 1px #ffffff14; }
+.yr-card canvas { display: block; width: 100%; height: 100%; }
+.yr-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-8) var(--space-6); }
+.yr-step { color: var(--muted); font-size: var(--text-control); font-variant-numeric: tabular-nums; }
+.yr-close { margin-inline: auto; }
+/* The window is at least 760px wide, so two columns always fit; low windows get smaller pictures. */
+@media (max-height: 640px) {
+  .yr-months { height: 160px; }
+  .yr-ring { width: 180px; }
+  .yr-file { width: 120px; }
+  .yr-year { font-size: 120px; }
+}
+
+/* The banner announcing it: the review's night, the year's months and an outlined year. */
+.yr-banner { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 260px; grid-template-areas: "copy cards"; align-items: center; gap: var(--space-6); margin-bottom: var(--space-4); padding: var(--space-6); border: 1px solid #ffffff14; border-radius: var(--radius-panel); background: radial-gradient(70% 140% at 85% 50%, #5fc4be33, transparent 70%), #0b0c0f; }
+.yr-banner .snow { z-index: -1; }
+.yr-banner-copy { grid-area: copy; display: flex; flex-direction: column; gap: 6px; max-width: 560px; }
+.yr-banner-kicker { display: flex; align-items: center; gap: 6px; color: var(--brand); font-size: var(--text-control); font-weight: 600; }
+.yr-banner-kicker svg { width: 15px; height: 15px; }
+.yr-banner h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.yr-banner-copy > p:not(.yr-banner-kicker) { color: var(--muted); font-size: var(--text-body); line-height: 1.5; }
+.yr-banner-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.yr-banner-cards { grid-area: cards; position: relative; align-self: stretch; min-height: 150px; }
+.yr-mini { position: absolute; top: 50%; left: 50%; width: 112px; height: 160px; margin: -80px 0 0 -56px; display: flex; flex-direction: column; padding: 10px; border-radius: 12px; border: 1px solid #ffffff1f; box-shadow: 0 18px 40px #000a; }
+.yr-mini-back { margin-left: -6px; background: #15171b; }
+.yr-mini-front { margin-left: -92px; background: linear-gradient(#10221f, #0c0d10 70%); }
+.yr-mini-progress { display: flex; gap: 3px; margin-bottom: auto; }
+.yr-mini-progress i { flex: 1; height: 2px; border-radius: 1px; background: #ffffff2e; }
+.yr-mini-progress i:first-child { background: var(--foreground); }
+.yr-mini span { color: var(--muted); font-size: 9px; font-weight: 600; }
+.yr-mini strong { color: var(--brand); font-size: 34px; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; }
+.yr-mini small { color: var(--muted); font-size: 10px; }
+.yr-mini-months { display: flex; align-items: flex-end; gap: 3px; height: 100%; padding-top: 24px; }
+.yr-mini-months i { flex: 1; border-radius: 2px 2px 1px 1px; background: #ffffff2b; }
+.yr-mini-months i.best { background: var(--brand); box-shadow: 0 0 12px #5fc4be88; }
+@media (max-width: 1000px) { .yr-banner { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy"; } .yr-banner-cards { display: none; } }

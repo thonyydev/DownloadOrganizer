@@ -45,12 +45,8 @@ export const api = {
   revealMovement: (operationId: number, movementId: number) => invoke<void>("reveal_movement", { operationId, movementId }),
   searchHistory: (query: string) => invoke<FoundMovement[]>("search_history", { query }),
   statistics: (since: number | null, until: number | null = null) => invoke<Statistics>("statistics", { since, until }),
-  // The share card's totals, all time or for a year, from the same data as the Statistics page.
-  stats: async (since: number | null = null, until: number | null = null): Promise<Stats> => {
-    const { operations, categories } = await invoke<Statistics>("statistics", { since, until });
-    const sum = (pick: (operation: OperationStat) => number) => operations.reduce((total, operation) => total + pick(operation), 0);
-    return { files: sum(op => op.files), bytes: sum(op => op.bytes), automatic: sum(op => op.automatic ? op.files : 0), operations: operations.length, since: operations.length ? operations.reduce((first, op) => Math.min(first, op.created), Infinity) : null, categories: categories.map(([id, files]) => [id, files]) };
-  },
+  // The share card's all-time totals, from the same data as the Statistics page.
+  stats: async (): Promise<Stats> => totals(await invoke<Statistics>("statistics", { since: null, until: null })),
   // Raw bytes: the backend asks where to save, so no path comes from the page.
   saveShareImage: (png: Uint8Array) => invoke<boolean>("save_share_image", png),
   // Each file as listed, so the backend can refuse one that changed since. Returns how many left.
@@ -58,6 +54,12 @@ export const api = {
   openLink: (which: "site" | "repository" | "feedback" | "bug" | "notices") => invoke<void>("open_link", { which }),
   trash: (files: FileEntry[]) => invoke<number>("trash_files", { files: files.map(file => [file.path, file.size, file.modified]) }),
 };
+
+/** The share card's totals from the Statistics page's data. */
+export function totals({ operations, categories }: Statistics): Stats {
+  const sum = (pick: (operation: OperationStat) => number) => operations.reduce((total, operation) => total + pick(operation), 0);
+  return { files: sum(op => op.files), bytes: sum(op => op.bytes), automatic: sum(op => op.automatic ? op.files : 0), operations: operations.length, since: operations.length ? operations.reduce((first, op) => Math.min(first, op.created), Infinity) : null, categories: categories.map(([id, files]) => [id, files]) };
+}
 
 export function summarizeOperation(operation: Operation | OperationSummary): OperationSummary {
   if (!("movements" in operation)) return operation;

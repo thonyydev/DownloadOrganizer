@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import css from "./App.css?raw";
 
-const blocks = [...css.matchAll(/:root(?::not\(\.dark\))? \{([^}]+)\}/g)].map(match =>
+const blocks = [...css.matchAll(/:root(?::not\(\.dark\))?(?:, \.night)? \{([^}]+)\}/g)].map(match =>
   Object.fromEntries([...match[1].matchAll(/--([\w-]+):\s*(#[\da-f]+)/g)].map(value => [value[1], value[2]])),
 );
 function rgb(hex: string) {
