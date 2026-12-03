@@ -74,7 +74,9 @@ button.brand:focus-visible { outline-offset: -2px; }
 .brand-icon img { display: block; width: 28px; height: 28px; }
 .sidebar nav { position: relative; margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); display: grid; gap: 2px; }
 .nav-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: var(--space-1) 10px; border-radius: var(--radius); background: transparent; color: var(--muted); font-size: var(--text-control); text-align: left; }
-.nav-item > svg { color: var(--faint); }
+.nav-item > svg { color: var(--faint); transition: color 150ms ease; }
+/* Hover eases like the buttons do, so the sidebar doesn't feel snappier than the page. */
+.nav-item, button.brand, .sidebar-route, .app-version > button, .sidebar-bottom .monitor-status { transition: background-color 150ms ease, color 150ms ease; }
 .nav-item:hover { background: var(--accent); color: var(--foreground); }
 .nav-item:hover > svg { color: var(--foreground); }
 .nav-item.active { background: color-mix(in srgb, var(--brand) 12%, var(--sidebar)); color: var(--foreground); font-weight: 500; }
@@ -85,6 +87,23 @@ button.brand:focus-visible { outline-offset: -2px; }
 .nav-count { margin-left: auto; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--muted); font-family: var(--font-code); font-size: var(--text-meta); font-weight: 400; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .nav-item.active .nav-count { background: color-mix(in srgb, var(--brand) 22%, transparent); color: var(--foreground); }
 .draft-dot { width: 6px; height: 6px; border-radius: 50%; margin-left: auto; background: var(--warning-foreground); }
+.nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The page shortcut shows on hover or keyboard focus, in place of the count. */
+.nav-shortcut { position: absolute; right: 10px; top: 50%; translate: 0 -50%; color: var(--faint); font-family: var(--font-code); font-size: var(--text-meta); opacity: 0; pointer-events: none; }
+.nav-shortcut, .nav-count, .draft-dot { transition: opacity 150ms ease; }
+/* In a narrow sidebar a label could run under it, so it shows only from the default width up. */
+@media (min-width: 851px) { .nav-item:is(:hover, :focus-visible) .nav-shortcut { opacity: 1; } .nav-item:is(:hover, :focus-visible) :is(.nav-count, .draft-dot) { opacity: 0; } }
+.sidebar-tip kbd { margin-left: var(--space-3); color: var(--faint); font-family: var(--font-code); }
+.sidebar-last small { color: var(--faint); font-size: inherit; }
+.sidebar-last time { color: var(--muted); }
+/* Icons only: the names move to tooltips and stay for screen readers. */
+.sidebar-collapsed { --sidebar-width: 64px; }
+.sidebar-collapsed :is(.brand, .nav-item) { justify-content: center; padding-inline: 0; }
+.sidebar-collapsed :is(.brand-name, .nav-label, .nav-count, .route-from .ellipsis, .route-to, .monitor-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sidebar-collapsed :is(.sidebar-last, .app-version, .nav-shortcut) { display: none; }
+.sidebar-collapsed .sidebar-folder { padding: var(--space-1); justify-items: center; }
+.sidebar-collapsed .sidebar-bottom .monitor-status { justify-self: center; }
+.sidebar-collapsed .draft-dot { position: absolute; top: 6px; right: 6px; }
 .sidebar-bottom { margin-top: auto; padding-top: var(--space-6); display: grid; gap: var(--space-2); font-size: var(--text-meta); }
 /* The folder being organized and its watch, in view from every page. */
 .sidebar-folder { display: grid; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
@@ -121,8 +140,8 @@ button.brand:focus-visible { outline-offset: -2px; }
 .source-meta { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-2); flex-wrap: wrap; font-size: var(--text-meta); color: var(--muted); }
 .monitor-status { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
 .monitor-status.online { color: var(--success-foreground); }
-/* A slow ring around the dot says the folder is being watched right now. */
-.monitor-status.online .small-dot { animation: monitor-pulse 2.4s ease-out infinite; }
+/* A few slow rings when watching starts; the steady green dot says it after that, without motion all day. */
+.monitor-status.online .small-dot { animation: monitor-pulse 2.4s ease-out 3; }
 @keyframes monitor-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 50%, transparent); } 70%, 100% { box-shadow: 0 0 0 5px transparent; } }
 .sidebar-bottom .monitor-status { justify-self: start; padding: 3px var(--space-2); border-radius: 999px; background: var(--accent); }
 .sidebar-bottom .monitor-status.online { background: var(--success-surface); }
@@ -427,8 +446,8 @@ tbody tr:has(.file-disclosure[aria-expanded=true]) { background: var(--surface-s
 .undo-files small { display: block; color: var(--muted); font-family: var(--font-code); font-size: var(--text-meta); overflow-wrap: anywhere; }
 .path-tooltip { z-index: 60; max-width: min(28rem,calc(100vw - 24px)); max-height: var(--radix-tooltip-content-available-height); overflow-y: auto; overflow-wrap: anywhere; padding: var(--space-2) var(--space-3); background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-dialog); font-size: var(--text-meta); }
 [data-slot=dialog-overlay][data-state=open] { animation: dialog-appear var(--motion-modal) var(--ease); }
-[data-slot=dialog-content][data-state=closed] { animation: dialog-close var(--motion-modal-exit) ease-in; }
-[data-slot=dialog-overlay][data-state=closed] { animation: dialog-disappear var(--motion-modal-exit) ease-in; }
+[data-slot=dialog-content][data-state=closed] { animation: dialog-close var(--motion-modal-exit) var(--ease); }
+[data-slot=dialog-overlay][data-state=closed] { animation: dialog-disappear var(--motion-modal-exit) var(--ease); }
 @keyframes dialog-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dialog-disappear { to { opacity: 0; } }
 /* Radix Presence owns exit/unmount and focus restoration through animationend. */

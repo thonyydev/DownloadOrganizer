@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Tooltip } from "radix-ui";
-import { ArrowDownToLine, ArrowRight, BarChart3, FolderDown, FolderOpen, History, LayoutDashboard, Loader2, PencilLine, RefreshCw, Gift, Settings2, Share2, Snowflake } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, BarChart3, FolderDown, FolderOpen, History, LayoutDashboard, Loader2, PanelLeftClose, PanelLeftOpen, PencilLine, RefreshCw, Gift, Settings2, Share2, Snowflake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Overview } from "@/components/overview";
@@ -23,7 +23,7 @@ import { useMotionAllowed } from "@/components/motion/feedback";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import { SuccessNotice } from "@/components/success-notice";
 import { errorMessage, holidaySeason, reviewYear, isRunning, previewIssue, reconcileDraft, samePreferences, type Action, type PreferencesDraft } from "@/lib/experience";
-import { api, basename, displayPath, native, summarizeOperation, type FileEntry, type Operation, type OperationSummary, type Preview, type Progress, type Snapshot } from "@/lib/api";
+import { api, basename, date, displayPath, native, summarizeOperation, type FileEntry, type Operation, type OperationSummary, type Preview, type Progress, type Snapshot } from "@/lib/api";
 import { useHistoryPages } from "@/lib/use-history";
 import { createProgressPresenter } from "@/lib/progress";
 import { plural } from "@/lib/utils";
@@ -35,8 +35,14 @@ import brandPrimary from "@/assets/branding/symbol-primary.svg";
 import brandWhite from "@/assets/branding/symbol-white.svg";
 import "./App.css";
 
+const sidebarKey = "download-organizer-sidebar";
 const pages = [{ id: "dashboard", name: () => t("Overview"), icon: LayoutDashboard }, { id: "files", name: () => t("Files"), icon: FolderOpen }, { id: "history", name: () => t("History"), icon: History }, { id: "statistics", name: () => t("Statistics"), icon: BarChart3 }, { id: "settings", name: () => t("Settings"), icon: Settings2 }] as const;
 const noFiles: FileEntry[] = [];
+/** A tooltip to the right, only while the sidebar shows just icons. Always rendered, so toggling keeps the same buttons and their focus. */
+function SidebarTip({ show, label, children }: { show: boolean; label: ReactNode; children: ReactElement }) {
+  return <Tooltip.Root open={show ? undefined : false}><Tooltip.Trigger asChild>{children}</Tooltip.Trigger><Tooltip.Portal><Tooltip.Content className="path-tooltip sidebar-tip" side="right" sideOffset={8}>{label}</Tooltip.Content></Tooltip.Portal></Tooltip.Root>;
+}
+
 export default function App() {
   // Motion 14 reads the OS setting once; this follows it live, like the app's own animations.
   return <MotionConfig reducedMotion={useMotionAllowed() ? "never" : "always"}><AudioProvider><OrganizerApp /></AudioProvider></MotionConfig>;
@@ -213,6 +219,8 @@ function OrganizerApp() {
   const [welcome, setWelcome] = useState<"onboarding" | "news" | null>(null);
   const [sharing, setSharing] = useState(false);
   const [review, setReview] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(sidebarKey) === "collapsed");
+  const toggleSidebar = () => { localStorage.setItem(sidebarKey, collapsed ? "expanded" : "collapsed"); setCollapsed(!collapsed); };
   const year = reviewYear();
   const [trashed, setTrashed] = useState<number | null>(null);
   const welcomed = useRef(false);
@@ -379,6 +387,7 @@ function OrganizerApp() {
     catch (e) { closeBypass.current = false; setError(errorMessage(e)); }
   }
   const working = busy || isRunning(automatic);
+  const monitorLabel = working ? t("Operation in progress") : data?.monitoring ? t("Monitor on") : t("Monitor paused");
   const issue = preview ? previewError || (preview.folder ? "" : data?.scan_error) || previewIssue(preview, data?.preview_id ?? null, clock) : "";
   const resultOperation = detailOperation?.id === action?.operationId ? detailOperation : undefined;
   const files = data?.files ?? noFiles;
@@ -396,12 +405,13 @@ function OrganizerApp() {
   function showCategory(id: string) { setSearch(""); setFilter(id); setPage("files"); }
   function showOperation(op: OperationSummary) { upsertHistory(op); setPage("history"); setExpanded(op.id); }
 
-  return <Tooltip.Provider delayDuration={500} skipDelayDuration={300}><div className="app-shell" ref={themeRef}>
+  return <Tooltip.Provider delayDuration={500} skipDelayDuration={300}><div className={"app-shell" + (collapsed ? " sidebar-collapsed" : "")} ref={themeRef}>
     <aside className="sidebar">
       {decorated && <div className="snow" aria-hidden="true" />}
-      <button type="button" className="brand" aria-label={`Download Organizer, ${t("About")}`} onClick={() => openSettings("about")}><span className="brand-icon"><img src={data?.preferences.theme === "light" ? brandPrimary : brandWhite} width={32} height={32} alt="" aria-hidden="true" />{decorated && <svg className="brand-hat" viewBox="0 0 32 24" aria-hidden="true"><path d="M5 18C6 9 11 3 17 3c5 0 8 3 9 7l-4 8z" fill="#d6453d" /><g fill="#f4f1ec" stroke="rgba(0,0,0,.22)" strokeWidth=".8"><circle cx="26.5" cy="11" r="3" /><rect x="2" y="16" width="24" height="6.5" rx="3.25" /></g></svg>}</span><span>Download Organizer</span></button>
-      <nav aria-label={t("Main navigation")}><NavigationIndicator page={page} />{pages.map((item, index) => <button key={item.id} className={"nav-item " + (page === item.id ? "active" : "")} aria-keyshortcuts={`Control+${index + 1}`} aria-label={item.name()} aria-describedby={item.id === "settings" && dirty ? "pending-preferences" : item.id === "files" && data ? "nav-file-count" : undefined} aria-current={page === item.id ? "page" : undefined} onClick={() => setPage(item.id)}><item.icon size={16} aria-hidden="true" /><span>{item.name()}</span>{item.id === "files" && data && <span className="nav-count" id="nav-file-count">{files.length}<span className="sr-only"> {t("files in the folder")}</span></span>}{item.id === "settings" && dirty && <><span className="draft-dot" aria-hidden="true" /><span id="pending-preferences" className="sr-only">{t("Unsaved changes")}</span></>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="sidebar-folder">{data?.preferences.source && <button type="button" className="sidebar-route" title={[data.preferences.source, ...data.preferences.extra_sources].map(displayPath).join("\n")} onClick={() => openSettings("folders")}><span className="route-from"><FolderOpen size={14} aria-hidden="true" /><span className="ellipsis">{displayPath(basename(data.preferences.source))}{data.preferences.extra_sources.length > 0 && ` +${data.preferences.extra_sources.length}`}</span></span><span className="route-to"><ArrowRight size={14} aria-hidden="true" /><span className="sr-only">{t("Destination")}: </span><span className="ellipsis">{displayPath(basename(data.preferences.destination))}</span></span></button>}<button type="button" className={"monitor-status " + (data?.monitoring ? "online" : "")} onClick={() => openSettings("automation")}><span className="small-dot" />{working ? t("Operation in progress") : data?.monitoring ? t("Monitor on") : t("Monitor paused")}</button></div><div className="app-version"><span>{t("Local storage")}</span><button type="button" aria-label={`${t("About")} (v${version})`} onClick={() => openSettings("about")}>v{version}</button></div></div>
+      <button type="button" className="brand" aria-label={`Download Organizer, ${t("About")}`} onClick={() => openSettings("about")}><span className="brand-icon"><img src={data?.preferences.theme === "light" ? brandPrimary : brandWhite} width={32} height={32} alt="" aria-hidden="true" />{decorated && <svg className="brand-hat" viewBox="0 0 32 24" aria-hidden="true"><path d="M5 18C6 9 11 3 17 3c5 0 8 3 9 7l-4 8z" fill="#d6453d" /><g fill="#f4f1ec" stroke="rgba(0,0,0,.22)" strokeWidth=".8"><circle cx="26.5" cy="11" r="3" /><rect x="2" y="16" width="24" height="6.5" rx="3.25" /></g></svg>}</span><span className="brand-name">Download Organizer</span></button>
+      <nav aria-label={t("Main navigation")}><NavigationIndicator page={page} />{pages.map((item, index) => <SidebarTip key={item.id} show={collapsed} label={<>{item.name()}<kbd>Ctrl+{index + 1}</kbd></>}><button className={"nav-item " + (page === item.id ? "active" : "")} aria-keyshortcuts={`Control+${index + 1}`} aria-label={item.name()} aria-describedby={item.id === "settings" && dirty ? "pending-preferences" : item.id === "files" && data ? "nav-file-count" : undefined} aria-current={page === item.id ? "page" : undefined} onClick={() => setPage(item.id)}><item.icon size={16} aria-hidden="true" /><span className="nav-label">{item.name()}</span>{item.id === "files" && data && <span className="nav-count" id="nav-file-count">{files.length}<span className="sr-only"> {t("files in the folder")}</span></span>}{item.id === "settings" && dirty && <><span className="draft-dot" aria-hidden="true" /><span id="pending-preferences" className="sr-only">{t("Unsaved changes")}</span></>}<kbd className="nav-shortcut" aria-hidden="true">Ctrl+{index + 1}</kbd></button></SidebarTip>)}</nav>
+      <div className="sidebar-bottom"><div className="sidebar-folder">{data?.preferences.source && <button type="button" className="sidebar-route" title={[data.preferences.source, ...data.preferences.extra_sources].map(displayPath).join("\n")} onClick={() => openSettings("folders")}><span className="route-from"><FolderOpen size={14} aria-hidden="true" /><span className="ellipsis">{displayPath(basename(data.preferences.source))}{data.preferences.extra_sources.length > 0 && ` +${data.preferences.extra_sources.length}`}</span></span><span className="route-to"><ArrowRight size={14} aria-hidden="true" /><span className="sr-only">{t("Destination")}: </span><span className="ellipsis">{displayPath(basename(data.preferences.destination))}</span></span></button>}{!!data?.history.length && <button type="button" className="sidebar-route sidebar-last" onClick={() => setPage("history")}><small>{t("Last organized")}</small><time dateTime={new Date(data.history[0].created * 1000).toISOString()}>{date(data.history[0].created * 1000)}</time></button>}<SidebarTip show={collapsed} label={monitorLabel}><button type="button" className={"monitor-status " + (data?.monitoring ? "online" : "")} onClick={() => openSettings("automation")}><span className="small-dot" /><span className="monitor-label">{monitorLabel}</span></button></SidebarTip></div><div className="app-version"><span>{t("Local storage")}</span><button type="button" aria-label={`${t("About")} (v${version})`} onClick={() => openSettings("about")}>v{version}</button></div>
+        <SidebarTip show={collapsed} label={t("Expand sidebar")}><button type="button" className="nav-item sidebar-toggle" aria-expanded={!collapsed} aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")} onClick={toggleSidebar}>{collapsed ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}<span className="nav-label">{t("Collapse sidebar")}</span></button></SidebarTip></div>
     </aside>
     <div className="main-shell">
       <main className="content"><div className="page-heading"><div><h1 ref={mainHeading} tabIndex={-1}>{current.name()}</h1><p>{page === "dashboard" ? t("What arrived, where it goes and what has moved") : page === "files" ? t("Files in the source folder and where each one goes") : page === "history" ? t("Every recorded move, with the option to undo") : page === "statistics" ? t("What you organized, when and how") : t("Folders, rules and organization preferences")}</p></div><div className="heading-actions">{page === "statistics" && year !== null && !!data?.history.length && <Button variant="outline" size="sm" onClick={() => setReview(true)}><Gift aria-hidden="true" />{`${t("Year in review")} ${year}`}</Button>}{page !== "settings" && !!data?.history.length && <Button variant="outline" size="sm" onClick={() => setSharing(true)}><Share2 aria-hidden="true" />{t("Share your stats")}</Button>}<Button variant="outline" size="sm" aria-label={t("Refresh files")} disabled={!native || working || loading} onClick={() => void run(async () => { await refresh(true); })}><RefreshCw aria-hidden="true" className={loading || (busy && action?.kind === "refresh") ? "spin" : ""} />{t("Refresh")}</Button>{page !== "settings" && <Button disabled={!data || working || loading || !files.length || !!data?.scan_error} onClick={() => void updatePreview()}><FolderDown aria-hidden="true" />{busy && action?.kind === "preview" ? t("Preparing preview…") : t("Organize files")}</Button>}</div></div>
