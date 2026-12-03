@@ -37,6 +37,7 @@
       "nsis": {
         "languages": ["English", "PortugueseBR", "Spanish", "French", "Italian"],
         "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
         "installerHooks": "./nsis-hooks.nsh"
       }
     },

@@ -64,7 +64,13 @@ h1:focus { outline: none; }
 button.brand { width: 100%; border-radius: var(--radius); background: transparent; color: inherit; text-align: left; }
 button.brand:hover { background: var(--accent); }
 button.brand:focus-visible { outline-offset: -2px; }
-.brand-icon { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; }
+.brand-icon { position: relative; display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; }
+/* The hat's brim sits on the top edge of the symbol, tilted like it was put on. */
+.brand-hat { position: absolute; top: -15px; left: -1px; width: 30px; height: 22.5px; transform: rotate(-12deg); transform-origin: 40% 90%; pointer-events: none; }
+/* Holiday snow, fading out halfway down: one tile of random flakes used twice at different sizes, each falling exactly one tile per loop so it repeats without a seam. */
+.sidebar-snow { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, .5), transparent 50%); mask-image: url("./assets/snow.svg"), url("./assets/snow.svg"); mask-size: 200px 200px, 290px 290px; mask-position: 0 0, 70px 40px; animation: snowfall 26s linear infinite; }
+:root:not(.dark) .sidebar-snow { background: linear-gradient(rgba(70, 110, 130, .45), transparent 50%); }
+@keyframes snowfall { to { mask-position: 0 200px, 70px 330px; } }
 .brand-icon img { display: block; width: 28px; height: 28px; }
 .sidebar nav { position: relative; margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); display: grid; gap: 2px; }
 .nav-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: var(--space-1) 10px; border-radius: var(--radius); background: transparent; color: var(--muted); font-size: var(--text-control); text-align: left; }
@@ -358,6 +364,8 @@ tbody tr:has(.file-disclosure[aria-expanded=true]) { background: var(--surface-s
 .audio-note { color: var(--muted); font-size: var(--text-meta); }
 .settings-draft-note { color: var(--muted); font-size: var(--text-control); }
 .language-note { margin-top: var(--space-2); }
+/* Under the theme picker: as far from it as rows are from each other, and no extra space at the end of the section. */
+.seasonal-row { margin-top: var(--space-3); padding-bottom: 0; }
 .settings-actions-rail { position: fixed; bottom: var(--space-4); display: flex; justify-content: center; z-index: 20; pointer-events: none; }
 .settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); max-width: 100%; padding: var(--space-3); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-dialog); box-shadow: var(--shadow-dock); pointer-events: auto; }
 .settings-actions .inline-error { flex-basis: 100%; margin-top: 0; }

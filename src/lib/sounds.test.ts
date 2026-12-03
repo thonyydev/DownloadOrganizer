@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { sounds, operationSound } from "./sounds";
+import { holidaySounds, sounds, operationSound } from "./sounds";
 import type { Operation } from "./api";
 import type { Layer } from "@web-kits/audio";
 
 const op = (status: string, error: string | null = null): Operation => ({ id: 1, kind: "manual", created: 1, movements: [{ id: 1, source: "/isolated/a", destination: "/isolated/b", status, error, size: 1 }] });
 describe("identidade sonora e resultado real", () => {
   it("mantém envelope, frequência, duração e orçamento de ganho seguros", () => {
-    for (const [name, sound] of Object.entries(sounds)) {
+    for (const [name, sound] of [...Object.entries(sounds), ...Object.entries(holidaySounds)]) {
       const layers: Layer[] = "layers" in sound ? sound.layers : [sound];
       expect(layers.reduce((sum, layer) => sum + (layer.gain ?? 0), 0)).toBeLessThanOrEqual(0.6);
       let duration = 0;

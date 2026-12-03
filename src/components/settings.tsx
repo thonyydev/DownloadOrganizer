@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { api, displayPath, type Category, type Preferences, type Rule } from "@/lib/api";
 import { t } from "@/lib/i18n";
-import { errorMessage, samePreferences } from "@/lib/experience";
+import { errorMessage, holidaySeason, samePreferences } from "@/lib/experience";
 import { useAudioFeedback } from "@/components/audio/audio-provider";
 import { useMotionAllowed } from "@/components/motion/feedback";
 import { useContentMotion } from "@/components/motion/transitions";
@@ -28,7 +28,7 @@ const tabs = () => [
   { id: "automation", label: t("Automatic organization"), icon: Zap, fields: ["automatic"] },
   { id: "categories", label: t("Categories"), icon: Shapes, fields: ["enabled_categories"] },
   { id: "rules", label: t("Custom rules"), icon: ListFilter, fields: ["rules"] },
-  { id: "appearance", label: t("Appearance"), icon: Palette, fields: ["theme", "language"] },
+  { id: "appearance", label: t("Appearance"), icon: Palette, fields: ["theme", "language", "seasonal"] },
   { id: "system", label: t("System"), icon: Power, fields: ["autostart", "context_menu", "notifications", "updates"] },
   { id: "about", label: t("About"), icon: Info, fields: [] },
 ] as const;
@@ -110,7 +110,7 @@ export function Settings({ draft, saved, categories, busy, dirty, external, tab,
         <Tabs.Content value="appearance" className="settings-panel">
           <section data-motion-group className="settings-section" aria-labelledby="appearance-label">
             <div className="settings-section-heading"><h2 id="appearance-label">{t("Appearance")}</h2><p>{t("Theme applied when you save the preferences")}</p></div>
-            <div className="theme-picker" role="group" aria-labelledby="appearance-label"><Button aria-pressed={draft.theme === "dark"} variant={draft.theme === "dark" ? "secondary" : "ghost"} onClick={() => setDraft(p => ({ ...p, theme: "dark" }))} disabled={busy}><Moon aria-hidden="true" />{t("Dark")}</Button><Button aria-pressed={draft.theme === "light"} variant={draft.theme === "light" ? "secondary" : "ghost"} onClick={() => setDraft(p => ({ ...p, theme: "light" }))} disabled={busy}><Sun aria-hidden="true" />{t("Light")}</Button></div>
+            <div className="settings-body"><div className="theme-picker" role="group" aria-labelledby="appearance-label"><Button aria-pressed={draft.theme === "dark"} variant={draft.theme === "dark" ? "secondary" : "ghost"} onClick={() => setDraft(p => ({ ...p, theme: "dark" }))} disabled={busy}><Moon aria-hidden="true" />{t("Dark")}</Button><Button aria-pressed={draft.theme === "light"} variant={draft.theme === "light" ? "secondary" : "ghost"} onClick={() => setDraft(p => ({ ...p, theme: "light" }))} disabled={busy}><Sun aria-hidden="true" />{t("Light")}</Button></div>{holidaySeason() && <div className="setting-row seasonal-row"><div><label htmlFor="seasonal">{t("Show holiday decorations")}</label><p>{t("Snow in the sidebar and a hat on the logo, from December 1 to January 6")}</p></div><Switch id="seasonal" checked={draft.seasonal} disabled={busy} onCheckedChange={seasonal => setDraft(p => ({ ...p, seasonal }))} /></div>}</div>
           </section>
           <section data-motion-group className="settings-section" aria-labelledby="language-label">
             <div className="settings-section-heading"><h2 id="language-label">{t("Language")}</h2><p>{t("Language applied when you save the preferences")}</p></div>
