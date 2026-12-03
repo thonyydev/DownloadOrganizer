@@ -432,8 +432,8 @@ tbody tr:has(.file-disclosure[aria-expanded=true]) { background: var(--surface-s
 .undo-files small { display: block; color: var(--muted); font-family: var(--font-code); font-size: var(--text-meta); overflow-wrap: anywhere; }
 .path-tooltip { z-index: 60; max-width: min(28rem,calc(100vw - 24px)); max-height: var(--radix-tooltip-content-available-height); overflow-y: auto; overflow-wrap: anywhere; padding: var(--space-2) var(--space-3); background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-dialog); font-size: var(--text-meta); }
 [data-slot=dialog-overlay][data-state=open] { animation: dialog-appear var(--motion-modal) var(--ease); }
-[data-slot=dialog-content][data-state=closed] { animation: dialog-close var(--motion-modal-exit) ease-in; }
-[data-slot=dialog-overlay][data-state=closed] { animation: dialog-disappear var(--motion-modal-exit) ease-in; }
+[data-slot=dialog-content][data-state=closed] { animation: dialog-close var(--motion-modal-exit) var(--ease); }
+[data-slot=dialog-overlay][data-state=closed] { animation: dialog-disappear var(--motion-modal-exit) var(--ease); }
 @keyframes dialog-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dialog-disappear { to { opacity: 0; } }
 /* Radix Presence owns exit/unmount and focus restoration through animationend. */
