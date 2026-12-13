@@ -27,3 +27,20 @@ it("percorre o guia e termina indo para as configurações", () => {
   fireEvent.click(screen.getByRole("button", { name: "Escolher minhas pastas" }));
   expect(finish).toHaveBeenCalledOnce();
 });
+
+it("mostra as novidades da época, abre a retrospectiva por elas e as tira depois da época", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 11, 20));
+    const review = vi.fn();
+    const { unmount } = render(<Guide kind="news" onClose={() => {}} onFinish={() => {}} onReview={review} />);
+    expect(screen.getByText(/Passo 1 de 3$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ver minha retrospectiva" }));
+    expect(review).toHaveBeenCalledOnce();
+    unmount();
+    vi.setSystemTime(new Date(2027, 1, 1));
+    render(<Guide kind="news" onClose={() => {}} onFinish={() => {}} onReview={review} />);
+    expect(screen.getByRole("dialog", { name: "Recolha o menu" })).toBeTruthy();
+    expect(screen.getByText(/Passo 1 de 1$/)).toBeTruthy();
+  } finally { vi.useRealTimers(); }
+});

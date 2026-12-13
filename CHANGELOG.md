@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 — 2026-12-18
+
+- See your year in review, from December 1 to January 31: a full-screen story with the files and space you moved, your busiest week or month, your top category and file types, when you organize most, how much was automatic and your largest file. It ends with a card to share, which shows only totals. A banner announces it, and Statistics has a button for it.
+- Holiday decorations until January 6: light snow in the sidebar, a hat on the logo and festive sounds. Turn them off in Settings, under Appearance.
+- Collapse the sidebar to icons only. Hovering a page shows its keyboard shortcut, and the folder card shows when the last organization ran.
+- Buttons respond when pressed, and the monitor indicator stops pulsing after a few seconds.
+- The installer shows the app's icon instead of the default one.
+
 ## 0.2.0 — 2026-11-14
 
 - See your statistics on a new page: files organized, space moved, when you organize most and the largest files, for the last 7 days, 30 days, 12 months or all time. Every chart has a table with its values.

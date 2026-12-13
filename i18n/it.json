@@ -631,14 +631,6 @@
   "Turn on automatic organization and each new download goes to its folder once it finishes, even with the window closed.": "Attiva l'organizzazione automatica e ogni nuovo download va nella sua cartella appena finisce, anche a finestra chiusa.",
   "Undo whenever you want": "Annulla quando vuoi",
   "History keeps every move. If a file hasn't changed since, you can put it back where it was.": "La cronologia conserva ogni spostamento. Se un file non è cambiato da allora, puoi rimetterlo dov'era.",
-  "See your statistics": "Guarda le tue statistiche",
-  "A new page shows how many files you organized, the space they take and when you organize the most. You can share a card with your totals, without any file names.": "Una nuova pagina mostra quanti file hai organizzato, lo spazio che occupano e quando organizzi di più. Puoi condividere una scheda con i tuoi totali, senza alcun nome di file.",
-  "Clean up from the Files page": "Fai pulizia nella pagina File",
-  "Sort and filter your files, then pick the ones you don't need and send them to the Recycle Bin. Windows can still restore them.": "Ordina e filtra i tuoi file, scegli quelli che non ti servono più e mandali nel Cestino. Windows può ancora ripristinarli.",
-  "Organize any folder from File Explorer": "Organizza qualsiasi cartella da Esplora file",
-  "Right-click a folder and choose Organize with Download Organizer, under Show more options. You see the preview first, as always.": "Fai clic con il tasto destro su una cartella e scegli Organizza con Download Organizer, in Mostra altre opzioni. Prima vedi l'anteprima, come sempre.",
-  "Undo right after organizing": "Annulla subito dopo aver organizzato",
-  "The result now has Undo and a button that opens the destination. In History, you can search for a file by name and show it in its folder.": "Il risultato ora ha Annulla e un pulsante che apre la destinazione. Nella Cronologia, puoi cercare un file per nome e mostrarlo nella sua cartella.",
   "What's new in version": "Novità della versione",
   "Choose my folders": "Scegli le mie cartelle",
   "Got it": "Ho capito",
@@ -674,5 +666,10 @@
   "Not now": "Non ora",
   "Last organized": "Ultima organizzazione",
   "Collapse sidebar": "Comprimi menu",
-  "Expand sidebar": "Espandi menu"
+  "Expand sidebar": "Espandi menu",
+  "Until January 31, see when you organized the most, your top category and your largest file, and share your year as an image. Open it from the banner or from Statistics.": "Fino al 31 gennaio, scopri quando hai organizzato di più, la tua categoria principale e il file più grande dell'anno, e condividi il tuo anno come immagine. Aprilo dal banner o da Statistiche.",
+  "Snow in the sidebar": "Neve nella barra laterale",
+  "Until January 6, the sidebar gets light snow and the logo a hat. You can turn them off in Settings, under Appearance.": "Fino al 6 gennaio, la barra laterale si copre di neve leggera e il logo di un cappello. Puoi disattivare la decorazione in Impostazioni, nella scheda Aspetto.",
+  "Collapse the sidebar": "Comprimi il menu",
+  "The button at the bottom of the sidebar leaves only the icons. Hover a page to see its shortcut, such as Ctrl+2, and the folder card shows when the last organization ran.": "Il pulsante in fondo al menu lascia solo le icone. Passa il mouse su una pagina per vederne la scorciatoia, come Ctrl+2, e la scheda della cartella mostra quando è stata l'ultima organizzazione."
 }
