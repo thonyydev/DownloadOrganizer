@@ -42,6 +42,7 @@ Download Organizer is a free, open-source desktop app for Windows 11 that sorts 
 - **Undo** — Put moved files back where they were, as long as they haven't changed since.
 - **Activity history** — See what was organized and when, and search for a file by name to find where it went.
 - **Statistics** — See how many files you organized, the space they take and when you organize most. Share a card with your totals, without any file names.
+- **Year in review** — From December 1 to January 31, look back on your year in files and share it as an image, again without any file names.
 - **Clean up** — Pick files on the Files page and send them to the Recycle Bin, where Windows can restore them.
 - **No overwrites** — Name conflicts are detected, and existing files are never replaced.
 - **Cloud-aware** — Online-only files, such as OneDrive files that aren't downloaded, stay where they are. The app never downloads them.

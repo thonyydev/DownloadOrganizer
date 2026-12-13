@@ -1,6 +1,6 @@
 [package]
 name = "download-organizer"
-version = "0.2.0"
+version = "0.2.1"
 description = "Organize your downloads safely, with a preview and undo"
 authors = ["Thonyy"]
 license = "MIT"

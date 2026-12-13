@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { holidaySeason, reviewYear } from "@/lib/experience";
 import { language, t } from "@/lib/i18n";
 import { version } from "../../package.json";
 
@@ -8,7 +9,8 @@ import { version } from "../../package.json";
 const images = import.meta.glob<string>("/src/assets/guide/*/*.webp", { eager: true, import: "default", query: "?url" });
 const image = (name: string) => images[`/src/assets/guide/${language()}/${name}.webp`] ?? images[`/src/assets/guide/en/${name}.webp`];
 
-type Step = { title: string; text: string; image: string };
+// review: the step about the year in review, which can open it.
+type Step = { title: string; text: string; image: string; review?: boolean };
 
 const onboarding = (): Step[] => [
   { title: t("Welcome to Download Organizer"), text: t("It sorts the files in your Downloads folder into folders by type. You always see a preview first, and nothing is ever overwritten."), image: "overview" },
@@ -20,12 +22,12 @@ const onboarding = (): Step[] => [
 ];
 
 // The version these notes describe. A release without notes shows nothing after updating.
-export const NEWS_VERSION = "0.2.0";
-const news = (): Step[] => [
-  { title: t("See your statistics"), text: t("A new page shows how many files you organized, the space they take and when you organize the most. You can share a card with your totals, without any file names."), image: "statistics" },
-  { title: t("Clean up from the Files page"), text: t("Sort and filter your files, then pick the ones you don't need and send them to the Recycle Bin. Windows can still restore them."), image: "files" },
-  { title: t("Organize any folder from File Explorer"), text: t("Right-click a folder and choose Organize with Download Organizer, under Show more options. You see the preview first, as always."), image: "explorer" },
-  { title: t("Undo right after organizing"), text: t("The result now has Undo and a button that opens the destination. In History, you can search for a file by name and show it in its folder."), image: "result" },
+export const NEWS_VERSION = "0.2.1";
+// The seasonal steps leave once their season ends, for anyone who updates later.
+const news = (now = new Date()): Step[] => [
+  ...(reviewYear(now) !== null ? [{ title: t("Your year in files"), text: t("Until January 31, see when you organized the most, your top category and your largest file, and share your year as an image. Open it from the banner or from Statistics."), image: "review", review: true }] : []),
+  ...(holidaySeason(now) ? [{ title: t("Snow in the sidebar"), text: t("Until January 6, the sidebar gets light snow and the logo a hat. You can turn them off in Settings, under Appearance."), image: "seasonal" }] : []),
+  { title: t("Collapse the sidebar"), text: t("The button at the bottom of the sidebar leaves only the icons. Hover a page to see its shortcut, such as Ctrl+2, and the folder card shows when the last organization ran."), image: "sidebar" },
 ];
 
 const versionKey = "download-organizer-version";
@@ -42,7 +44,7 @@ export function welcomeFor(used: boolean, current = version): "onboarding" | "ne
   } catch { return null; }
 }
 
-export function Guide({ kind, onClose, onFinish }: { kind: "onboarding" | "news"; onClose: () => void; onFinish: () => void }) {
+export function Guide({ kind, onClose, onFinish, onReview }: { kind: "onboarding" | "news"; onClose: () => void; onFinish: () => void; onReview?: () => void }) {
   const [index, setIndex] = useState(0);
   const steps = kind === "onboarding" ? onboarding() : news();
   const step = steps[index];
@@ -55,6 +57,7 @@ export function Guide({ kind, onClose, onFinish }: { kind: "onboarding" | "news"
       <p className="guide-text" aria-live="polite">{step.text}</p>
       <DialogFooter>
         {index > 0 && <Button key="back" variant="outline" onClick={() => setIndex(index - 1)}>{t("Back")}</Button>}
+        {step.review && onReview && <Button key="review" variant="outline" onClick={onReview}>{t("See my year in review")}</Button>}
         <Button key="next" onClick={() => { if (!last) setIndex(index + 1); else if (kind === "onboarding") onFinish(); else onClose(); }}>{!last ? t("Next") : kind === "onboarding" ? t("Choose my folders") : t("Got it")}</Button>
       </DialogFooter>
     </DialogContent>
