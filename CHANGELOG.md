@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.1 — 2026-12-18
+## 0.2.1 — 2026-12-13
 
 - See your year in review, from December 1 to January 31: a full-screen story with the files and space you moved, your busiest week or month, your top category and file types, when you organize most, how much was automatic and your largest file. It ends with a card to share, which shows only totals. A banner announces it, and Statistics has a button for it.
 - Holiday decorations until January 6: light snow in the sidebar, a hat on the logo and festive sounds. Turn them off in Settings, under Appearance.
